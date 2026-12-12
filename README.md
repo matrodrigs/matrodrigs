@@ -1,7 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/field.gif">
   <source media="(prefers-color-scheme: light)" srcset="assets/field-light.gif">
-  <img src="assets/field-light.gif" alt="Mateus Rodrigues · @matrodrigs · Computer Science at UNESP. An animated ASCII black hole with gray orbiting code, amber arcs of bent light, and streams of characters drawn inward from the surrounding space and the name." width="1120">
+  <img src="assets/field-light.gif" alt="Mateus Rodrigues · @matrodrigs · Computer Science at UNESP. Letters drift from the name into a tilted disk of ASCII characters orbiting a black hole. Amber light bends around its shadow." width="1120">
 </picture>
 
-<a href="https://github.com/matrodrigs?tab=repositories"><samp>Explore repositories ↗</samp></a>
+<p align="center">
+  <samp>
+    <a href="https://github.com/matrodrigs/shotcut-mcp#demonstration">Shotcut&nbsp;MCP&nbsp;demo&nbsp;↗</a> &emsp;
+    <a href="https://github.com/matrodrigs/firefox-bridge/blob/main/docs/workflows.md">Firefox&nbsp;Bridge&nbsp;examples&nbsp;↗</a> &emsp;
+    <a href="https://github.com/matrodrigs/java-bossfight#gameplay">Fúria&nbsp;Botânica&nbsp;gameplay&nbsp;↗</a>
+  </samp>
+</p>

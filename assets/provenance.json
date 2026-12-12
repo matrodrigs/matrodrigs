@@ -3,17 +3,15 @@
     1120,
     480
   ],
-  "frames": 320,
-  "duration_seconds": 16.0,
+  "frames": 200,
+  "duration_seconds": 8.0,
   "gif_bytes": {
-    "dark": 3686578,
-    "light": 3796123
+    "dark": 5662809,
+    "light": 5662892
   },
-  "source": "Original procedural ASCII animation; scripts/render.py; art-directed accretion, photon rings and orbiting glyphs. Not a scientific simulation. Roboto Mono, SIL OFL 1.1. User-supplied black-hole image is a composition reference only; no reference-image pixels are used.",
+  "source": "Original procedural ASCII animation, scripts/render.py. Orbital type, lensed starlight and a tilted accretion disk. Artistic interpretation. Roboto Mono, SIL OFL 1.1.",
   "font_source": "https://github.com/google/fonts/tree/main/ofl/robotomono",
-  "reference": "User-provided black-hole composition; reference pixels not used.",
-  "loop": "Three narrow seeded glyph currents orbit once per loop; gentle integer-period light waves, inward pulses and endpoint-faded letter echoes preserve the seam.",
-  "motion": "Most glyphs stay fixed. Three narrow disk currents orbit in 16 seconds; light drifts softly around stationary photon-ring characters. Composition, silhouette and identity stay fixed.",
-  "scale_relative_to_original": 1.38,
-  "ascii": "All marks in the black-hole field are printable ASCII characters."
+  "loop": "Seven orbital currents, four traveling highlights and three fading streams repeat at the loop boundary.",
+  "motion": "Orbital paths use a depth-dependent projection. The inner arcs move faster than the outer disk. The identity stays fixed.",
+  "ascii": "Roboto Mono glyphs, analytical light filaments and a soft halo."
 }
