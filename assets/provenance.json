@@ -6,7 +6,7 @@
   "frames": 200,
   "duration_seconds": 8.0,
   "gif_bytes": {
-    "dark": 5662809,
+    "dark": 5662888,
     "light": 5662892
   },
   "source": "Original procedural ASCII animation, scripts/render.py. Orbital type, lensed starlight and a tilted accretion disk. Artistic interpretation. Roboto Mono, SIL OFL 1.1.",

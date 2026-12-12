@@ -8,7 +8,7 @@ Motion is periodic, deterministic, and independent of the output frame rate.
 import argparse
 import json
 import math
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +25,7 @@ TILT = -0.263
 COS, SIN = math.cos(TILT), math.sin(TILT)
 RS, EDGE, INNER = 35.0, 94, 113
 INCLINATION = 0.209
-CHARS = "00101101<>+={}*/:-01"
+CHARS = list("00101101<>+={}*/:-01")
 ORIGIN = (
     "Original procedural ASCII animation, scripts/render.py. Orbital type, "
     "lensed starlight and a tilted accretion disk. Artistic interpretation. "
@@ -36,7 +36,7 @@ THEMES = {
         "background": (0, 0, 0),
         "text": (235, 235, 233),
         "muted": (181, 183, 181),
-        "handle": (226, 165, 81),
+        "handle": (209, 175, 136),
     },
     "light": {
         "background": (255, 255, 255),
@@ -47,7 +47,7 @@ THEMES = {
 }
 
 
-@lru_cache(None)
+@cache
 def font(size, weight="Regular"):
     face = ImageFont.truetype(str(FONT), size)
     face.set_variation_by_name(weight)
@@ -85,8 +85,12 @@ def circle(radius, a):
     return project(radius * np.cos(a), radius * np.sin(a))
 
 
+def arc_lengths(x, y):
+    return np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+
+
 def arc(x, y, spacing, rng):
-    lengths = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+    lengths = arc_lengths(x, y)
     position = np.arange(rng.random() * spacing, lengths[-1], spacing)
     return np.interp(position, lengths, x), np.interp(position, lengths, y)
 
@@ -105,7 +109,7 @@ def fade(x, y):
     )
 
 
-@lru_cache(None)
+@cache
 def glyph(char, size, half_x, half_y):
     f = font(size, "Regular" if size > 8 else "Medium")
     tile = Image.new("L", (size * 2, size * 2))
@@ -121,7 +125,7 @@ def glyph(char, size, half_x, half_y):
 def letters(field, x, y, energy, size, chars, moving=False):
     samples = 2 if moving else 1
     for sx, sy, e, char in zip(
-        np.rint(x * samples).astype(int), np.rint(y * samples).astype(int), energy, chars
+        np.rint(x * samples).astype(int), np.rint(y * samples).astype(int), energy, chars, strict=True
     ):
         px, half_x = divmod(sx, samples)
         py, half_y = divmod(sy, samples)
@@ -143,29 +147,27 @@ def texture(layers, rng, front):
     for radius in np.arange(INNER, 360, 9.1 if front else 7.6):
         size = int(rng.choice([6, 7, 9, 10, 12, 13]))
         x, y = arc(*orbit(radius, angles), size * 0.86, rng)
-        u, v = screen(x, y)
+        u, _ = screen(x, y)
         strength = 0.9 * gauss(radius, 130, 55) + 0.6 * gauss(radius, 212, 110)
         strength *= rng.uniform(0.4, 0.8)
         power = strength * rng.uniform(0.15, 1.24, len(x)) * fade(x, y)
         power *= (1 - 0.33 * u / radius) * (0.82 if front else 0.96)
-        if not front:
-            power *= smoothstep(78, 121, np.hypot(u, v))
         if radius < 144:
             layer = 1 if radius % 15 > 3 else 2
         else:
             layer = rng.choice([0, 0, 0, 1]) if radius < 219 else 0
-        letters(layers[layer], x, y, power, size, rng.choice(list(CHARS), len(x)))
+        letters(layers[layer], x, y, power, size, rng.choice(CHARS, len(x)))
 
 
 def photon(layers, rng):
+    angles = np.linspace(0, TAU, 1025)
     for radius in [98, 106, 116, 125, 137, 151, 165]:
-        angles = np.linspace(0, TAU, 1025)
         size = 6 if radius < 105 else 9
         x, y = arc(*circle(radius, angles), size * 0.85, rng)
         _, v = screen(x, y)
         power = rng.uniform(0.34, 1.31, len(x)) * np.exp(-(radius - EDGE) / 21)
         power *= np.where(v > 0, 0.77, 0.96)
-        letters(layers[1 if radius < 112 else 0], x, y, power, size, rng.choice(list(CHARS), len(x)))
+        letters(layers[1 if radius < 112 else 0], x, y, power, size, rng.choice(CHARS, len(x)))
 
 
 def filaments(layers, front):
@@ -177,8 +179,8 @@ def filaments(layers, front):
     k = 0.5 * RS * (1 - z) ** 2
     r = b**2 / np.maximum(0.01, k + np.sqrt(k * k + b * b * (1 - z * z)))
     a = np.arctan2(v, u * INCLINATION)
-    angle = np.arctan2(v, u)
     if not front:
+        angle = np.arctan2(v, u)
         phase = 0.65 + 0.33 * np.cos(angle + 2.47)
         layers[1] += phase * (0.38 * gauss(b, EDGE + 2, 3.5) + 0.14 * gauss(b, EDGE + 5, 10))
         layers[2] += (0.36 + 0.8 * phase) * gauss(b, EDGE, 0.78)
@@ -211,13 +213,14 @@ def background():
     for layer in layers:
         soft = Image.fromarray(np.clip(layer * 255, 0, 255).astype(np.uint8))
         for radius, strength in [(2, 0.25), (9, 0.17), (23, 0.09)]:
-            layer += np.asarray(soft.filter(ImageFilter.GaussianBlur(radius))) * (strength / 255)
+            layer[:] += np.asarray(soft.filter(ImageFilter.GaussianBlur(radius))) * (strength / 255)
     return layers
 
 
 def currents():
     rng = np.random.default_rng(CONFIG["seed"] + 1)
     paths = []
+    a = np.linspace(0, TAU, 4097)
     for r, size, color, segment, strength in [
         (100, 8, 2, 1, 0.83),
         (120, 10, 2, 2, 0.92),
@@ -227,16 +230,19 @@ def currents():
         (267, 11, 1, 4, 0.96),
         (318, 12, 0, 5, 0.84),
     ]:
-        a = np.linspace(0, TAU, 4097)
         x, y = circle(r, a) if r == 100 else orbit(r, a)
-        lengths = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+        lengths = arc_lengths(x, y)
         progress = 0.86 * lengths / lengths[-1] + 0.14 * a / TAU
         count = int(lengths[-1] / (segment * size * 1.08))
         start = rng.random()
         phase = (np.arange(count) + rng.uniform(-0.09, 0.09, count)) / count
         pulse = smoothstep(0.02, 1, np.cos(TAU * (phase * (2 if segment == 1 else 1) + start)))
         energy = strength * rng.uniform(0.62, 1.31, count) * pulse**0.53
-        chars = rng.choice(list(CHARS), count)
+        chars = rng.choice(CHARS, count)
+        active = energy > 0
+        phase = phase[active]
+        energy = np.tile(energy[active], segment)
+        chars = np.tile(chars[active], segment)
         paths.append((r, size, color, progress, x, y, phase, energy, chars, segment))
     return paths
 
@@ -246,12 +252,12 @@ def flow(layers, paths, t):
         pos = np.concatenate([((phase - t + i) / segment) % 1 for i in range(segment)])
         x, y = np.interp(pos, progress, xs), np.interp(pos, progress, ys)
         u, v = screen(x, y)
-        e = np.tile(energy, segment) * fade(x, y) * (1 - 0.26 * u / r)
+        e = energy * fade(x, y) * (1 - 0.26 * u / r)
         if r == 100:
             e *= 1 - 0.9 * smoothstep(15, 25, v) * smoothstep(73, 39, v)
         else:
             e *= 0.85 + 0.15 * np.tanh(v / 17)
-        letters(layers[color], x, y, e, size, np.tile(chars, segment), moving=True)
+        letters(layers[color], x, y, e, size, chars, moving=True)
 
 
 def infall(layers, t):
@@ -277,15 +283,15 @@ def rays():
     paths = []
     y, x = np.mgrid[:H, :W].astype(np.float32)
     u, v = screen(x, y)
+    a = np.linspace(0, TAU, 4097)
     for radius, scale, fast in [(EDGE, 1, 2), (119, 0.86, 1), (155, 0.49, 1), (236, 0.36, 1)]:
-        a = np.linspace(0, TAU, 4097)
-        xs, ys = circle(radius, a) if radius == EDGE else orbit(radius, a)
-        lengths = np.r_[0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))]
+        path = circle if radius == EDGE else orbit
+        lengths = arc_lengths(*path(radius, a))
         d = np.interp(np.linspace(0, lengths[-1], int(lengths[-1] * 2), endpoint=False), lengths, a)
-        xs, ys = circle(radius, d) if radius == EDGE else orbit(radius, d)
+        xs, ys = path(radius, d)
         intensity = Image.new("L", (W, H))
         draw = ImageDraw.Draw(intensity)
-        draw.line(list(zip(xs, ys)), fill=230, width=3)
+        draw.line(list(zip(xs, ys, strict=True)), fill=230, width=3)
         area = np.asarray(intensity.filter(ImageFilter.GaussianBlur(2.2)), dtype=np.float32) / 255
         area += 0.19 * np.asarray(intensity.filter(ImageFilter.GaussianBlur(6.0)), dtype=np.float32) / 255
         iy, ix = np.nonzero(area > 0.055)
@@ -299,23 +305,24 @@ def rays():
 def highlights(layers, beams, t):
     for i, (y, x, offset, strength, speed) in enumerate(beams):
         angle = offset + t * TAU * speed + [2.3, 4.1, 3.6, 0.42][i]
-        energy = strength * ((0.5 + 0.5 * np.cos(angle)) ** 48 + 0.24 * (0.5 - 0.5 * np.cos(angle)) ** 54)
+        pulse = 0.5 * np.cos(angle)
+        energy = strength * ((0.5 + pulse) ** 48 + 0.24 * (0.5 - pulse) ** 54)
         layers[1, y, x] += energy
         layers[2, y, x] += energy * 0.74
 
 
-@lru_cache(None)
+@cache
 def palette(theme):
     colors = THEMES[theme]
     ramps = (
         (
             [255, 255, 252],
-            [255, 245, 220],
-            [255, 231, 174],
-            [255, 212, 133],
-            [255, 194, 91],
-            [255, 167, 53],
-            [255, 146, 34],
+            [252, 244, 229],
+            [247, 227, 195],
+            [237, 204, 162],
+            [228, 181, 127],
+            [219, 157, 103],
+            [211, 141, 91],
         )
         if theme == "dark"
         else (
@@ -334,7 +341,7 @@ def palette(theme):
         count = 62 if j == 0 else 32
         for p in np.linspace(0, 1, count + 1)[1:]:
             data.extend(np.rint(bg + (end - bg) * p**1.22).astype(int))
-    return bytes(data + [0, 0, 0])
+    return bytes([*data, 0, 0, 0])
 
 
 def indexed(layers):
@@ -360,12 +367,14 @@ def identity(theme):
     return title
 
 
-def make_frame(plane, theme, title):
-    plane = plane.copy()
-    plane[:, : title.shape[1]] = title
-    frame = Image.frombytes("P", (W, H), plane.tobytes())
-    frame.putpalette(palette(theme))
-    return frame
+def themed_frames(planes, theme):
+    title = identity(theme)
+    for plane in planes:
+        pixels = plane.copy()
+        pixels[:, : title.shape[1]] = title
+        frame = Image.frombytes("P", (W, H), pixels.tobytes())
+        frame.putpalette(palette(theme))
+        yield frame
 
 
 def frames(count):
@@ -395,25 +404,24 @@ def main():
             print(f"Rendered {i}/{total}", flush=True)
     for theme in THEMES:
         stem = "field-light" if theme == "light" else "field"
-        title = identity(theme)
-        images = [make_frame(plane, theme, title) for plane in planes]
+        images = themed_frames(planes, theme)
+        first = next(images)
         meta = PngImagePlugin.PngInfo()
         meta.add_text("Source", ORIGIN)
         meta.add_text("Theme", theme)
-        images[0].convert("RGB").save(ASSETS / f"{stem}-static.png", pnginfo=meta)
+        first.convert("RGB").save(ASSETS / f"{stem}-static.png", pnginfo=meta)
         if args.stills:
             continue
-        images[0].save(
+        first.save(
             ASSETS / f"{stem}.gif",
             save_all=True,
-            append_images=images[1:],
+            append_images=images,
             duration=CONFIG["frame_duration_ms"],
             loop=0,
             optimize=True,
             disposal=1,
             comment=ORIGIN.encode(),
         )
-        del images
         sizes[theme] = (ASSETS / f"{stem}.gif").stat().st_size
         print(f"Rendered {theme}: {sizes[theme]:,} bytes", flush=True)
     if not args.stills:
