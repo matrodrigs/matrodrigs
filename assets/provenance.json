@@ -4,14 +4,13 @@
     480
   ],
   "frames": 200,
-  "duration_seconds": 8.0,
-  "gif_bytes": {
-    "dark": 5662888,
-    "light": 5662892
-  },
-  "source": "Original procedural ASCII animation, scripts/render.py. Orbital type, lensed starlight and a tilted accretion disk. Artistic interpretation. Roboto Mono, SIL OFL 1.1.",
+  "duration_seconds": 8,
+  "source": "Procedural digital artwork for Mateus Rodrigues. Generated from a projection of orbiting type, individual glyphs, and a time-dependent distortion of the name.",
+  "font": "Roboto Mono, SIL OFL 1.1",
   "font_source": "https://github.com/google/fonts/tree/main/ofl/robotomono",
-  "loop": "Seven orbital currents, four traveling highlights and three fading streams repeat at the loop boundary.",
-  "motion": "Orbital paths use a depth-dependent projection. The inner arcs move faster than the outer disk. The identity stays fixed.",
-  "ascii": "Roboto Mono glyphs, analytical light filaments and a soft halo."
+  "gif_bytes": {
+    "dark": 7954235,
+    "light": 7080918
+  },
+  "render": "python scripts/render.py"
 }

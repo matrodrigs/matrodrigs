@@ -1,10 +1,9 @@
 {
-  "name_lines": ["Mateus", "Rodrigues"],
+  "name": ["Mateus", "Rodrigues"],
   "handle": "@matrodrigs",
-  "subtitle": "Computer Science · UNESP",
-  "width": 1120,
-  "height": 480,
-  "frames": 200,
-  "frame_duration_ms": 40,
+  "study": "Computer Science",
+  "school": "UNESP",
+  "seconds": 8,
+  "fps": 25,
   "seed": 731
 }
