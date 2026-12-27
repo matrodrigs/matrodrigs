@@ -9,8 +9,8 @@
   "font": "Roboto Mono, SIL OFL 1.1",
   "font_source": "https://github.com/google/fonts/tree/main/ofl/robotomono",
   "gif_bytes": {
-    "dark": 7954235,
-    "light": 7080918
+    "dark": 7995804,
+    "light": 7051523
   },
   "render": "python scripts/render.py"
 }

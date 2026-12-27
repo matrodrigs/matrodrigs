@@ -31,9 +31,10 @@ def flat(text, size, weight, track, scale):
 @lru_cache
 def fixed(scale):
     canvas = np.zeros((3, 148 * scale, 495 * scale), np.float32)
-    name = flat(CFG["handle"], 26, 530, 0.32, scale)
-    course = flat(CFG["study"] + " at", 24, 420, 0.08, scale)
-    uni = flat(CFG["school"], 24, 565, 0.08, scale)
+    ratio = 0.85
+    name = flat(CFG["handle"], 26 * ratio, 530, 0.32 * ratio, scale)
+    course = flat(CFG["study"] + " at", 24 * ratio, 420, 0.08 * ratio, scale)
+    uni = flat(CFG["school"], 24 * ratio, 565, 0.08 * ratio, scale)
 
     def at(x, y, img, color):
         i, j = round(x * scale), round((y - 51) * scale)
@@ -42,9 +43,10 @@ def fixed(scale):
             np.array(color, np.float32)[:, None, None] * img[None, :, :w]
         )
 
-    at(49, 54, name, [0.07, 1.66, 0.54])
-    at(49, 99, course, [0.88, 0.03, 0.215])
-    at(339, 99, uni, [1.19, 0.056, 0.38])
+    baseline = 51 + 45 * ratio
+    at(49, 51, name, [0.07, 1.66, 0.54])
+    at(49, baseline, course, [0.88, 0.03, 0.215])
+    at(49 + 290 * ratio, baseline, uni, [1.19, 0.056, 0.38])
     return canvas
 
 
